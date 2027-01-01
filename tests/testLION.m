@@ -1,5 +1,5 @@
 classdef testLION < matlab.unittest.TestCase
-%TESTLION Unit and integration test suite for the LION repository.
+%TESTLION Unit and integration tests of LION.
 
     properties (Access = private)
         ProjectRoot (1, 1) string
@@ -16,7 +16,7 @@ classdef testLION < matlab.unittest.TestCase
 
     methods (Test)
         function testJulianDay(testCase)
-            % J2000.0 epoch check
+            % J2000.0 epoch
             testCase.verifyEqual(julianDay(2000, 1, 1, 12), 2451545.0, 'AbsTol', 1e-12);
 
             % Default lunar arrival epoch (2020-05-04 12:00 UT)
@@ -68,7 +68,7 @@ classdef testLION < matlab.unittest.TestCase
             testCase.verifyEqual(dec, 2.917, 'AbsTol', 0.1);
             testCase.verifyEqual(inclination, 23.677, 'AbsTol', 0.1);
 
-            % Finite-difference velocity consistency check
+            % The velocity must match the finite difference of the position
             dtSec = 10;
             dtDays = dtSec / 86400;
             [posPlus, ~] = simpsonsLunarEphemeris(jd0 + dtDays);
@@ -90,7 +90,7 @@ classdef testLION < matlab.unittest.TestCase
                 cfg.constants.Re, cfg.departure.dec0Deg, cfg.departure.alt0Km, ...
                 cfg.departure.alpha0Deg, cfg.departure.gamma0Deg, v0Mag, rm0);
 
-            % Row vector rm0 regression check (must succeed identically)
+            % Row vector rm0 must give the same result
             [r0Row, v0Row, y0Row, w0Row] = launchConditionsToRV( ...
                 cfg.constants.Re, cfg.departure.dec0Deg, cfg.departure.alt0Km, ...
                 cfg.departure.alpha0Deg, cfg.departure.gamma0Deg, v0Mag, rm0');
@@ -106,7 +106,7 @@ classdef testLION < matlab.unittest.TestCase
             testCase.verifyEqual(norm(r0), r0Mag, 'RelTol', 1e-12);
             testCase.verifyEqual(norm(v0), v0Mag, 'RelTol', 1e-12);
 
-            % Recover exact flight-path angle
+            % The velocity must have the configured flight-path angle
             gammaRecovered = asind(dot(r0, v0) / (norm(r0) * norm(v0)));
             testCase.verifyEqual(gammaRecovered, cfg.departure.gamma0Deg, 'AbsTol', 1e-10);
             testCase.verifyEqual(acosd(w0Hat(3)), 15.5505, 'AbsTol', 0.05);
@@ -132,27 +132,76 @@ classdef testLION < matlab.unittest.TestCase
             % Nominal TLI delta-V and propellant mass
             [deltaV, fuelUsed] = computeTotalDeltaVAndFuel( ...
                 dep.alt0Km, c.muEarth, dep.facNominal, c.Re, sc.Isp, sc.initialMass, c.g0);
-            testCase.verifyEqual(deltaV, 3.1125, 'AbsTol', 1e-3);
-            testCase.verifyEqual(fuelUsed, 18420.9, 'AbsTol', 0.5);
+            testCase.verifyEqual(deltaV, 3.11210, 'AbsTol', 1e-5);
+            testCase.verifyEqual(fuelUsed, 18419.71, 'AbsTol', 0.01);
+        end
 
-            % Consistency with optimizer objective wrapper
-            fuelObj = fuelUsedForFactor( ...
-                dep.facNominal, dep.alt0Km, c.muEarth, c.Re, sc.Isp, sc.initialMass, c.g0);
-            testCase.verifyEqual(fuelObj, fuelUsed, 'AbsTol', 1e-12);
+        function testOsculatingPerigee(testCase)
+            mu = 398600.4418;
+
+            % At the perigee of an ellipse with a = 10000 km and e = 0.3
+            speed = sqrt(mu * (2 / 7000 - 1 / 10000));
+            testCase.verifyEqual(osculatingPerigee([7000; 0; 0], [0; speed; 0], mu), 7000, 'RelTol', 1e-12);
+
+            % At its apogee
+            speed = sqrt(mu * (2 / 13000 - 1 / 10000));
+            testCase.verifyEqual(osculatingPerigee([13000; 0; 0], [0; speed; 0], mu), 7000, 'RelTol', 1e-12);
+
+            % Above escape speed
+            testCase.verifyEqual(osculatingPerigee([7000; 0; 0], [0; 12; 0], mu), Inf);
+        end
+
+        function testOptimizeInjection(testCase)
+            cfg = missionConfig();
+            [facOpt, facWindow] = optimizeInjection(cfg);
+            testCase.verifyEqual(facWindow, [0.992370624, 0.992370800], 'AbsTol', 2e-8);
+            testCase.verifyEqual(facOpt, facWindow(1));
+
+            % The optimum passes the Moon and has the highest perigee allowed
+            flyby = evaluateFlyby(cfg, facOpt);
+            testCase.verifyTrue(flyby.isFreeReturn);
+            testCase.verifyEqual(flyby.periluneAltitude, 954, 'AbsTol', 5);
+            testCase.verifyEqual(flyby.returnPerigeeAltitude, 50, 'AbsTol', 0.5);
+
+            % A slightly lower speed misses the atmosphere
+            testCase.verifyFalse(evaluateFlyby(cfg, facOpt - 1e-7).reachesAtmosphere);
+
+            % A higher speed falls too steeply
+            steep = evaluateFlyby(cfg, 0.9924);
+            testCase.verifyTrue(steep.reachesAtmosphere);
+            testCase.verifyFalse(steep.isFreeReturn);
+            testCase.verifyEqual(steep.returnPerigeeAltitude, -2652, 'AbsTol', 5);
+
+            % The lowest speeds of the search never reach the Moon
+            cfg.optimization.facMax = 0.99;
+            cfg.optimization.gridPoints = 3;
+            testCase.verifyError(@() optimizeInjection(cfg), 'LION:NoFreeReturn');
         end
 
         function testEndToEndSimulation(testCase)
             cfg = missionConfig();
             results = runLunarTransferSimulation(cfg);
 
-            % Verify lunar encounter metrics (consistent IAU 86400 s/day)
-            testCase.verifyTrue(results.perilune.withinMoonSoi);
-            testCase.verifyEqual(results.perilune.altitude, 1260.2451, 'AbsTol', 1.0);
-            testCase.verifyEqual(results.perilune.relativeSpeed, 2.1102, 'AbsTol', 0.01);
-            testCase.verifyEqual(results.perilune.timeHours, 69.1246, 'AbsTol', 0.1);
-            testCase.verifyEqual(results.final.earthAltitude, 1270.8152, 'AbsTol', 1.0);
+            % The nominal factor is a free return, close to the cheapest one
+            testCase.verifyTrue(results.nominal.flyby.isFreeReturn);
+            testCase.verifyEqual(results.nominal.flyby.returnPerigeeAltitude, 40, 'AbsTol', 3);
+            testCase.verifyGreaterThanOrEqual(results.optimization.fuelSaved, 0);
+            testCase.verifyLessThan(results.optimization.fuelSaved, 0.01);
 
-            % Moon-fixed sanity check: Moon lies on the +x axis
+            % Lunar encounter, with 86400 s per day
+            testCase.verifyTrue(results.perilune.withinMoonSoi);
+            testCase.verifyEqual(results.perilune.altitude, 954.84, 'AbsTol', 1.0);
+            testCase.verifyEqual(results.perilune.relativeSpeed, 2.1953, 'AbsTol', 0.01);
+            testCase.verifyEqual(results.perilune.timeHours, 69.1750, 'AbsTol', 0.1);
+
+            % The flight ends at atmospheric entry, at a shallow angle
+            testCase.verifyTrue(results.final.reachedEntry);
+            testCase.verifyEqual(results.final.earthAltitude, 120, 'AbsTol', 1e-3);
+            testCase.verifyEqual(results.final.timeDays, 5.5964, 'AbsTol', 1e-3);
+            testCase.verifyEqual(results.final.speed, 11.002, 'AbsTol', 1e-3);
+            testCase.verifyEqual(results.final.flightPathAngle, -6.32, 'AbsTol', 0.15);
+
+            % The Moon must lie on the +x axis of the Moon-fixed frame
             testCase.verifyLessThan(max(abs(results.trajectory.ymMf)), 1e-6);
             testCase.verifyLessThan(max(abs(results.trajectory.zmMf)), 1e-6);
             testCase.verifyGreaterThan(min(results.trajectory.xmMf), 0);
@@ -170,6 +219,7 @@ classdef testLION < matlab.unittest.TestCase
                 results.nominal.fuelUsed, ...
                 results.optimization.facOpt, ...
                 results.optimization.minFuelUsed, ...
+                results.optimization.facWindow, ...
                 'Visible', 'off');
             testCase.verifyTrue(isvalid(fig1));
 
@@ -209,7 +259,7 @@ classdef testLION < matlab.unittest.TestCase
                 'Visible', 'off');
             testCase.verifyTrue(isvalid(fig5));
 
-            % Smoke-test animated branch on a short subsampled trajectory
+            % Run the animation on 10 points of the trajectory
             idx = unique(round(linspace(1, numel(results.trajectory.t), 10)));
             [~, iminSub] = min(abs(idx - results.perilune.index));
             fig6 = plotAnimatedEciTrajectory( ...

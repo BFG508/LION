@@ -1,5 +1,5 @@
 function dydt = threeBodyRates(t, state, jd0, ttt, secondsPerDay, muMoon, muEarth)
-%THREEBODYRATES Computes state derivatives for Earth-Moon 3-body motion in ECI.
+%THREEBODYRATES Computes the state derivative of Earth-Moon three-body motion in ECI.
 %
 %   dydt = threeBodyRates(t, state, jd0, ttt, secondsPerDay, muMoon, muEarth)
 %

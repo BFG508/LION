@@ -1,5 +1,5 @@
 function fig = plotVelocityVsTime(t, speed, options)
-%PLOTVELOCITYVSTIME Plots spacecraft inertial speed vs mission elapsed time.
+%PLOTVELOCITYVSTIME Plots spacecraft inertial speed against elapsed time.
 %
 %   fig = plotVelocityVsTime(t, speed)
 %   fig = plotVelocityVsTime(..., 'Visible', 'off')
@@ -11,13 +11,13 @@ function fig = plotVelocityVsTime(t, speed, options)
     end
 
     fig = figure( ...
-        'Name', 'Spacecraft Velocity vs Time', ...
+        'Name', 'Spacecraft speed against time', ...
         'Color', 'w', ...
         'Visible', options.Visible);
 
     plot(t / 3600, speed, 'b-', 'LineWidth', 2);
     xlabel('Time (hours)', 'Interpreter', 'latex');
     ylabel('Speed (km/s)', 'Interpreter', 'latex');
-    title('\textbf{Spacecraft Speed vs Elapsed Time}', 'Interpreter', 'latex');
+    title('\textbf{Spacecraft speed against elapsed time}', 'Interpreter', 'latex');
     grid on;
 end

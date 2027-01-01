@@ -1,5 +1,5 @@
 function [pos, vel] = simpsonsLunarEphemeris(jd)
-%SIMPSONSLUNAREPHEMERIS Computes approximate Moon ECI state from Julian Date.
+%SIMPSONSLUNAREPHEMERIS Computes the approximate Moon ECI state at a Julian Date.
 %
 %   [pos, vel] = simpsonsLunarEphemeris(jd)
 %
@@ -11,7 +11,8 @@ function [pos, vel] = simpsonsLunarEphemeris(jd)
 %       vel - Lunar velocity vector in ECI frame [vx; vy; vz] (km/s)
 %
 %   Reference:
-%       Harmonic series ephemeris centered at J2000.0 (JD 2451545.0).
+%       Harmonic series with seven terms per axis and time measured from
+%       J2000.0 (JD 2451545.0).
 
     arguments
         jd (1, 1) double {mustBeFinite}
@@ -20,7 +21,7 @@ function [pos, vel] = simpsonsLunarEphemeris(jd)
     % Seconds in one Julian century (36525 days * 86400 s/day)
     secondsPerCentury = 36525 * 86400;
 
-    % Elapsed time in Julian centuries since J2000.0 epoch
+    % Julian centuries since J2000.0
     t = (jd - 2451545.0) / 36525;
 
     % Harmonic amplitudes (km), 3 components x 7 terms

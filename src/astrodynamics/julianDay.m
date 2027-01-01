@@ -13,8 +13,8 @@ function jd = julianDay(year, month, day, UT)
 %       jd    - Julian Date including the fractional day
 %
 %   Notes:
-%       Uses the proleptic Gregorian calendar algorithm valid across
-%       century boundaries (e.g., 1900 is not a leap year; 2000 is).
+%       Uses the proleptic Gregorian calendar, including its century rule.
+%       For example, 1900 is not a leap year and 2000 is.
 
     arguments
         year (1, 1) double {mustBeFinite, mustBeInteger}
@@ -36,6 +36,6 @@ function jd = julianDay(year, month, day, UT)
         + fix(y / 400) ...
         - 32045;
 
-    % Shift from noon JDN to midnight (00:00 UT) and add fractional day
+    % Shift from noon to midnight (00:00 UT) and add the fraction of the day
     jd = jdn - 0.5 + UT / 24;
 end

@@ -1,5 +1,5 @@
 function fig = plotAnimatedEciTrajectory(X, Y, Z, Xm, Ym, Zm, imin, Re, Rm, options)
-%PLOTANIMATEDECITRAJECTORY Plots/animates 3D spacecraft and Moon paths in ECI.
+%PLOTANIMATEDECITRAJECTORY Plots or animates the 3D paths of the spacecraft and the Moon in ECI.
 %
 %   fig = plotAnimatedEciTrajectory(X, Y, Z, Xm, Ym, Zm, imin, Re, Rm)
 %   fig = plotAnimatedEciTrajectory(..., 'Animate', false, 'Visible', 'off')
@@ -19,16 +19,16 @@ function fig = plotAnimatedEciTrajectory(X, Y, Z, Xm, Ym, Zm, imin, Re, Rm, opti
     end
 
     fig = figure( ...
-        'Name', 'ECI Trajectories: Spacecraft (red) and Moon (green)', ...
+        'Name', 'ECI trajectories of the spacecraft (red) and the Moon (green)', ...
         'Color', 'w', ...
         'Visible', options.Visible);
     ax = axes('Parent', fig);
     hold(ax, 'on');
 
-    % Unit sphere mesh for Earth and Moon rendering
+    % Unit sphere for the Earth and the Moon
     [sx, sy, sz] = sphere(48);
 
-    % ECI coordinate triad
+    % ECI axes
     axisLen = 20 * Re;
     plot3(ax, [0 axisLen], [0 0], [0 0], 'b-', 'LineWidth', 1.0);
     text(ax, axisLen, 0, 0, 'X', 'FontSize', 11, 'FontAngle', 'italic');
@@ -37,11 +37,11 @@ function fig = plotAnimatedEciTrajectory(X, Y, Z, Xm, Ym, Zm, imin, Re, Rm, opti
     plot3(ax, [0 0], [0 0], [0 axisLen], 'b-', 'LineWidth', 1.0);
     text(ax, 0, 0, axisLen, 'Z', 'FontSize', 11, 'FontAngle', 'italic');
 
-    % Earth at origin
+    % Earth at the origin
     surf(ax, Re * sx, Re * sy, Re * sz, ...
         'FaceColor', [0.2 0.45 0.85], 'EdgeColor', 'none', 'FaceAlpha', 0.7);
 
-    % Moon at TLI, perilune, and final epoch
+    % Moon at TLI, perilune and end of flight
     moonColor = [0.65 0.65 0.65];
     surf(ax, Rm * sx + Xm(1), Rm * sy + Ym(1), Rm * sz + Zm(1), ...
         'FaceColor', moonColor, 'EdgeColor', 'none', 'FaceAlpha', 0.95);
@@ -49,12 +49,12 @@ function fig = plotAnimatedEciTrajectory(X, Y, Z, Xm, Ym, Zm, imin, Re, Rm, opti
 
     surf(ax, Rm * sx + Xm(imin), Rm * sy + Ym(imin), Rm * sz + Zm(imin), ...
         'FaceColor', moonColor, 'EdgeColor', 'none', 'FaceAlpha', 0.95);
-    text(ax, Xm(imin), Ym(imin), Zm(imin) + 2.5 * Rm, 'Moon at Perilune', 'FontSize', 9);
+    text(ax, Xm(imin), Ym(imin), Zm(imin) + 2.5 * Rm, 'Moon at perilune', 'FontSize', 9);
 
     surf(ax, Rm * sx + Xm(end), Rm * sy + Ym(end), Rm * sz + Zm(end), ...
         'FaceColor', moonColor, 'EdgeColor', 'none', 'FaceAlpha', 0.95);
 
-    % Key spacecraft markers
+    % Spacecraft at TLI, perilune and end of flight
     plot3(ax, X(1), Y(1), Z(1), 'ko', 'MarkerFaceColor', 'k', 'MarkerSize', 5);
     plot3(ax, X(imin), Y(imin), Z(imin), 'ko', 'MarkerFaceColor', 'y', 'MarkerSize', 6);
     plot3(ax, X(end), Y(end), Z(end), 'ro', 'MarkerFaceColor', 'r', 'MarkerSize', 5);
@@ -62,7 +62,7 @@ function fig = plotAnimatedEciTrajectory(X, Y, Z, Xm, Ym, Zm, imin, Re, Rm, opti
     xlabel(ax, 'X (km)');
     ylabel(ax, 'Y (km)');
     zlabel(ax, 'Z (km)');
-    title(ax, 'Spacecraft and Moon Trajectories (ECI Frame)');
+    title(ax, 'Spacecraft and Moon trajectories in the ECI frame');
     grid(ax, 'on');
     axis(ax, 'equal');
     axis(ax, 'vis3d');

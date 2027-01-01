@@ -1,88 +1,98 @@
-% LION - Lunar Injection Optimization Navigator
-% Main entry script: configures paths, runs the TLI optimization and
-% Earth-Moon 3-body simulation, prints the mission report, and plots results.
+% LION Lunar Injection Optimization Navigator
+% This script adds src/ to the path, runs the TLI optimization and the
+% Earth-Moon three-body simulation, prints the mission report and plots the
+% results.
 
 clear; close all; clc;
 
 projectRoot = fileparts(mfilename('fullpath'));
 addpath(genpath(fullfile(projectRoot, 'src')));
 
-%% === Run Simulation ===
+%% Run the simulation
 cfg = missionConfig();
 results = runLunarTransferSimulation(cfg);
 
-%% === Console Mission Report ===
-fprintf('\n=== Before Optimization ===\n');
-fprintf('fac (nominal)                   = %.5f\n', results.nominal.fac);
+%% Print the mission report
+fprintf('\n=== Nominal injection ===\n');
+fprintf('fac (nominal)                   = %.8f\n', results.nominal.fac);
 fprintf('Delta-V used (km/s)             = %.4f\n', results.nominal.deltaV);
 fprintf('Fuel used (kg)                  = %.4f\n', results.nominal.fuelUsed);
 fprintf('Propellant mass fraction (%%)    = %.2f %%\n', results.nominal.efficiencyPct);
+fprintf('Altitude at perilune (km)       = %.1f\n', results.nominal.flyby.periluneAltitude);
+fprintf('Return perigee altitude (km)    = %.1f\n', results.nominal.flyby.returnPerigeeAltitude);
 
-fprintf('\n=== Optimization Results ===\n');
-fprintf('Optimal fac                     = %.5f\n', results.optimization.facOpt);
+fprintf('\n=== Cheapest free return ===\n');
+fprintf('Optimal fac                     = %.8f\n', results.optimization.facOpt);
 fprintf('Delta-V (km/s)                  = %.4f\n', results.optimization.deltaVOpt);
 fprintf('Fuel used (kg)                  = %.4f\n', results.optimization.minFuelUsed);
 fprintf('Propellant mass fraction (%%)    = %.2f %%\n', results.optimization.efficiencyPct);
-fprintf('Fuel saved vs nominal (kg)      = %.4f\n', results.optimization.fuelSaved);
+fprintf('Altitude at perilune (km)       = %.1f\n', results.optimization.flyby.periluneAltitude);
+fprintf('Return perigee altitude (km)    = %.1f\n', results.optimization.flyby.returnPerigeeAltitude);
+fprintf('Free-return window of fac       = [%.8f, %.8f]\n', results.optimization.facWindow);
+fprintf('Fuel saved from nominal (kg)    = %.4f\n', results.optimization.fuelSaved);
 
-fprintf('\n=== Target Lunar Arrival Epoch ===\n');
+fprintf('\n=== Target lunar arrival epoch ===\n');
 fprintf('Date (UTC)                      = %02d/%02d/%04d %02d:%02d:%02d\n', ...
     cfg.arrival.month, cfg.arrival.day, cfg.arrival.year, ...
     cfg.arrival.hour, cfg.arrival.minute, cfg.arrival.second);
-fprintf('Julian Date                     = %.4f\n', results.moonArrival.jd0);
+fprintf('Julian date                     = %.4f\n', results.moonArrival.jd0);
 fprintf('Distance                        = %.3f km\n', results.moonArrival.distance);
-fprintf('Right Ascension                 = %.3f deg\n', results.moonArrival.ra);
+fprintf('Right ascension                 = %.3f deg\n', results.moonArrival.ra);
 fprintf('Declination                     = %.3f deg\n', results.moonArrival.dec);
-fprintf('Moon Inclination                = %.3f deg\n', results.moonArrival.inclination);
-fprintf('Position Vector                 = [%.2f, %.2f, %.2f] km\n', results.moonArrival.rm0);
-fprintf('Velocity Vector                 = [%.4f, %.4f, %.4f] km/s\n', results.moonArrival.vm0);
+fprintf('Moon inclination                = %.3f deg\n', results.moonArrival.inclination);
+fprintf('Position vector                 = [%.2f, %.2f, %.2f] km\n', results.moonArrival.rm0);
+fprintf('Velocity vector                 = [%.4f, %.4f, %.4f] km/s\n', results.moonArrival.vm0);
 
-fprintf('\n=== Spacecraft at Earth Departure (t = %g s) ===\n', cfg.mission.t0);
+fprintf('\n=== Spacecraft at Earth departure (t = %g s) ===\n', cfg.mission.t0);
 fprintf('Altitude                        = %.1f km\n', cfg.departure.alt0Km);
-fprintf('Right Ascension                 = %.1f deg\n', cfg.departure.alpha0Deg);
+fprintf('Right ascension                 = %.1f deg\n', cfg.departure.alpha0Deg);
 fprintf('Declination                     = %.1f deg\n', cfg.departure.dec0Deg);
-fprintf('Flight-Path Angle               = %.1f deg\n', cfg.departure.gamma0Deg);
+fprintf('Flight-path angle               = %.1f deg\n', cfg.departure.gamma0Deg);
 fprintf('Speed (TLI)                     = %.4f km/s\n', results.nominal.speedTLI);
-fprintf('Escape Speed                    = %.4f km/s\n', results.nominal.vEscape);
+fprintf('Escape speed                    = %.4f km/s\n', results.nominal.vEscape);
 fprintf('v / v_esc                       = %.5f\n', results.nominal.speedTLI / results.nominal.vEscape);
-fprintf('Inclination of Translunar Orbit = %.3f deg\n', results.departure.inclination);
+fprintf('Inclination of translunar orbit = %.3f deg\n', results.departure.inclination);
 
-fprintf('\n=== Moon Position at TLI ===\n');
+fprintf('\n=== Moon position at TLI ===\n');
 fprintf('Distance                        = %.3f km\n', results.moonAtTLI.distance);
-fprintf('Right Ascension                 = %.3f deg\n', results.moonAtTLI.ra);
+fprintf('Right ascension                 = %.3f deg\n', results.moonAtTLI.ra);
 fprintf('Declination                     = %.3f deg\n', results.moonAtTLI.dec);
 
-fprintf('\n=== Moon Position at Perilune ===\n');
+fprintf('\n=== Moon position at perilune ===\n');
 fprintf('Distance                        = %.3f km\n', results.perilune.moonDistance);
 fprintf('Speed                           = %.4f km/s\n', results.perilune.moonSpeed);
-fprintf('Right Ascension                 = %.3f deg\n', results.perilune.moonRA);
+fprintf('Right ascension                 = %.3f deg\n', results.perilune.moonRA);
 fprintf('Declination                     = %.3f deg\n', results.perilune.moonDec);
-fprintf('Target Error                    = %.3f km\n', results.perilune.targetError);
+fprintf('Target error                    = %.3f km\n', results.perilune.targetError);
 
-fprintf('\n=== Spacecraft at Perilune ===\n');
+fprintf('\n=== Spacecraft at perilune ===\n');
 fprintf('Altitude above Moon             = %.4f km\n', results.perilune.altitude);
 fprintf('Within Moon SOI                 = %s (SOI = %.2f km)\n', ...
     string(results.perilune.withinMoonSoi), cfg.constants.moonSoiRadius);
-fprintf('Absolute Speed                  = %.4f km/s\n', results.perilune.probeSpeed);
-fprintf('Relative Speed to Moon          = %.4f km/s\n', results.perilune.relativeSpeed);
-fprintf('Osculating Plane Inclination    = %.4f deg\n', results.perilune.osculatingInclination);
-fprintf('Time from TLI to Perilune       = %.4f hours (%.4f days)\n', ...
+fprintf('Absolute speed                  = %.4f km/s\n', results.perilune.probeSpeed);
+fprintf('Relative speed to Moon          = %.4f km/s\n', results.perilune.relativeSpeed);
+fprintf('Osculating plane inclination    = %.4f deg\n', results.perilune.osculatingInclination);
+fprintf('Time from TLI to perilune       = %.4f hours (%.4f days)\n', ...
     results.perilune.timeHours, results.perilune.timeDays);
-fprintf('Total Time of Flight            = %.4f days\n', results.final.timeDays);
-fprintf('Time to Target Point            = %.4f days\n', ...
+fprintf('Total time of flight            = %.4f days\n', results.final.timeDays);
+fprintf('Time to target point            = %.4f days\n', ...
     cfg.mission.timeToTarget / cfg.constants.secondsPerDay);
-fprintf('Final Earth Altitude            = %.4f km\n', results.final.earthAltitude);
-fprintf('Final Right Ascension           = %.4f deg\n', results.final.ra);
-fprintf('Final Declination               = %.4f deg\n', results.final.dec);
+fprintf('Reached atmospheric entry       = %s\n', string(results.final.reachedEntry));
+fprintf('Final Earth altitude            = %.4f km\n', results.final.earthAltitude);
+fprintf('Final speed                     = %.4f km/s\n', results.final.speed);
+fprintf('Final flight-path angle         = %.3f deg\n', results.final.flightPathAngle);
+fprintf('Final right ascension           = %.4f deg\n', results.final.ra);
+fprintf('Final declination               = %.4f deg\n', results.final.dec);
 
-%% === Visualizations ===
+%% Plot the results
 plotOptimizationCurve( ...
     results.optimization.facValues, ...
     results.optimization.fuelValues, ...
     results.nominal.fac, ...
     results.nominal.fuelUsed, ...
     results.optimization.facOpt, ...
-    results.optimization.minFuelUsed);
+    results.optimization.minFuelUsed, ...
+    results.optimization.facWindow);
 
 plotInclinationVsMoonDistance( ...
     results.trajectory.moonDistanceHistory, ...

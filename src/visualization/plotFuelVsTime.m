@@ -1,11 +1,11 @@
 function fig = plotFuelVsTime(t, m0, deltaVTotal, burnDuration, Isp, g0, options)
-%PLOTFUELVSTIME Plots cumulative TLI propellant consumption vs elapsed time.
+%PLOTFUELVSTIME Plots cumulative TLI propellant consumption against elapsed time.
 %
 %   fig = plotFuelVsTime(t, m0, deltaVTotal, burnDuration, Isp, g0)
 %   fig = plotFuelVsTime(..., 'Visible', 'off')
 %
-%   Evaluates cumulative fuel linearly against actual elapsed burn time
-%   (not ODE step index), including exact endpoints at t = 0 and t = burnDuration.
+%   Fuel grows linearly with time during the burn. The curve includes
+%   the exact points t = 0 and t = burnDuration.
 
     arguments
         t (:, 1) double {mustBeFinite}
@@ -19,22 +19,22 @@ function fig = plotFuelVsTime(t, m0, deltaVTotal, burnDuration, Isp, g0, options
 
     fuelTotal = computeFuelUsed(deltaVTotal, Isp, g0, m0);
 
-    % Build a time vector that always includes the exact burn start and cutoff
+    % Add the exact start and end of the burn to the time vector
     tGrid = unique([t(:); 0; burnDuration]);
     tGrid = tGrid(tGrid >= t(1) & tGrid <= t(end));
 
-    % Linear mass consumption with actual elapsed time during the burn
+    % Fraction of the burn completed at each time
     burnFraction = min(max(tGrid / burnDuration, 0), 1);
     fuelProfile = fuelTotal * burnFraction;
 
     fig = figure( ...
-        'Name', 'Main Maneuver Fuel Usage', ...
+        'Name', 'Fuel used in the main maneuver', ...
         'Color', 'w', ...
         'Visible', options.Visible);
 
     plot(tGrid / 3600, fuelProfile, 'r-', 'LineWidth', 2);
     xlabel('Time (hours)', 'Interpreter', 'latex');
-    ylabel('Fuel Used (kg)', 'Interpreter', 'latex');
-    title('\textbf{Main Maneuver Cumulative Fuel Usage}', 'Interpreter', 'latex');
+    ylabel('Fuel used (kg)', 'Interpreter', 'latex');
+    title('\textbf{Cumulative fuel used in the main maneuver}', 'Interpreter', 'latex');
     grid on;
 end

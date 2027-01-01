@@ -1,5 +1,5 @@
 function fig = plotMoonFixedTrajectory(x, y, z, xm, ym, zm, imin, Re, Rm, options)
-%PLOTMOONFIXEDTRAJECTORY Plots 3D spacecraft trajectory in Moon-fixed frame.
+%PLOTMOONFIXEDTRAJECTORY Plots the 3D spacecraft trajectory in the Moon-fixed frame.
 %
 %   fig = plotMoonFixedTrajectory(x, y, z, xm, ym, zm, imin, Re, Rm)
 %   fig = plotMoonFixedTrajectory(..., 'Visible', 'off')
@@ -18,24 +18,24 @@ function fig = plotMoonFixedTrajectory(x, y, z, xm, ym, zm, imin, Re, Rm, option
     end
 
     fig = figure( ...
-        'Name', 'Spacecraft Trajectory in Moon-Fixed Rotating Frame', ...
+        'Name', 'Spacecraft trajectory in the Moon-fixed rotating frame', ...
         'Color', 'w', ...
         'Visible', options.Visible);
     ax = axes('Parent', fig);
     hold(ax, 'on');
 
-    % Trajectory curves
+    % Paths of the spacecraft and the Moon
     plot3(ax, x, y, z, 'r-', 'LineWidth', 2.0);
     plot3(ax, xm, ym, zm, '-', 'Color', [0.1 0.65 0.2], 'LineWidth', 0.8);
 
-    % Unit sphere mesh for Earth and Moon rendering
+    % Unit sphere for the Earth and the Moon
     [sx, sy, sz] = sphere(48);
 
-    % Earth at origin
+    % Earth at the origin
     surf(ax, Re * sx, Re * sy, Re * sz, ...
         'FaceColor', [0.2 0.45 0.85], 'EdgeColor', 'none', 'FaceAlpha', 0.7);
 
-    % Moon-fixed rotating frame axes
+    % Axes of the Moon-fixed rotating frame
     L1 = 63 * Re;
     L2 = 20 * Re;
     L3 = 29 * Re;
@@ -46,12 +46,12 @@ function fig = plotMoonFixedTrajectory(x, y, z, xm, ym, zm, imin, Re, Rm, option
     plot3(ax, [0 0], [0 0], [0 L3], 'k-', 'LineWidth', 0.8);
     text(ax, 0, 0, L3, 'z', 'FontSize', 11, 'FontAngle', 'italic');
 
-    % Key spacecraft markers
+    % Spacecraft at TLI, perilune and end of flight
     plot3(ax, x(1), y(1), z(1), 'ko', 'MarkerFaceColor', 'k', 'MarkerSize', 4);
     plot3(ax, x(imin), y(imin), z(imin), 'ko', 'MarkerFaceColor', 'y', 'MarkerSize', 4);
     plot3(ax, x(end), y(end), z(end), 'ro', 'MarkerFaceColor', 'r', 'MarkerSize', 4);
 
-    % Moon at TLI, perilune, and final positions
+    % Moon at TLI, perilune and end of flight
     moonColor = [0.65 0.65 0.65];
     surf(ax, Rm * sx + xm(1), Rm * sy + ym(1), Rm * sz + zm(1), ...
         'FaceColor', moonColor, 'EdgeColor', 'none', 'FaceAlpha', 0.95);
@@ -65,7 +65,7 @@ function fig = plotMoonFixedTrajectory(x, y, z, xm, ym, zm, imin, Re, Rm, option
 
     hold(ax, 'off');
 
-    title(ax, 'Spacecraft Trajectory (Moon-Fixed Rotating Frame)');
+    title(ax, 'Spacecraft trajectory in the Moon-fixed rotating frame');
     axis(ax, 'equal');
     axis(ax, 'vis3d');
     axis(ax, 'off');

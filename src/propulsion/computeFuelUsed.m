@@ -1,5 +1,5 @@
 function fuel = computeFuelUsed(deltaV, Isp, g0, m0)
-%COMPUTEFUELUSED Calculates propellant mass via the Tsiolkovsky rocket equation.
+%COMPUTEFUELUSED Computes propellant mass with the Tsiolkovsky rocket equation.
 %
 %   fuel = computeFuelUsed(deltaV, Isp, g0, m0)
 %
@@ -10,7 +10,7 @@ function fuel = computeFuelUsed(deltaV, Isp, g0, m0)
 %       m0     - Initial spacecraft mass before the burn (kg)
 %
 %   Output:
-%       fuel   - Propellant mass consumed (kg); returns 0 when deltaV <= 0
+%       fuel   - Propellant mass consumed (kg), or 0 when deltaV <= 0
 
     arguments
         deltaV (1, 1) double {mustBeFinite}

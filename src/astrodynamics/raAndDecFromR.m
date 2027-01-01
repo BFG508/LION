@@ -1,5 +1,5 @@
 function [ra, dec] = raAndDecFromR(r)
-%RAANDDECFROMR Computes Right Ascension and Declination from an ECI vector.
+%RAANDDECFROMR Computes right ascension and declination from an ECI vector.
 %
 %   [ra, dec] = raAndDecFromR(r)
 %
@@ -7,7 +7,7 @@ function [ra, dec] = raAndDecFromR(r)
 %       r   - Position vector in ECI coordinates [x; y; z] (km)
 %
 %   Outputs:
-%       ra  - Right Ascension in degrees in [0, 360)
+%       ra  - Right ascension in degrees in [0, 360)
 %       dec - Declination in degrees in [-90, 90]
 
     arguments
@@ -20,7 +20,7 @@ function [ra, dec] = raAndDecFromR(r)
             'Position vector must have a non-zero magnitude.');
     end
 
-    % Clamp input to [-1, 1] to prevent complex results from rounding error
+    % Clamp to [-1, 1], because rounding error could make asind return a complex number
     sinDec = max(-1, min(1, r(3) / rNorm));
     dec = asind(sinDec);
 

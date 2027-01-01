@@ -1,13 +1,15 @@
 function results = runLunarTransferSimulation(cfg)
-%RUNLUNARTRANSFERSIMULATION Runs TLI optimization and Earth-Moon 3-body simulation.
+%RUNLUNARTRANSFERSIMULATION Runs the TLI optimization and the Earth-Moon three-body simulation.
 %
 %   results = runLunarTransferSimulation() uses the default missionConfig().
 %   results = runLunarTransferSimulation(cfg) uses the provided config struct.
 %
 %   Output:
-%       results - Struct containing optimization summaries, departure state,
-%                 lunar arrival state, ECI and Moon-fixed trajectories,
-%                 perilune metrics, end-of-flight state, and inclination history.
+%       results - Struct with the optimization results, departure state, lunar
+%                 arrival state, ECI and Moon-fixed trajectories, perilune
+%                 values, end-of-flight state and inclination history.
+%
+%   The trajectory uses the nominal factor, not the optimized one.
 
     arguments
         cfg (1, 1) struct = missionConfig()
@@ -20,7 +22,7 @@ function results = runLunarTransferSimulation(cfg)
     mis = cfg.mission;
     arr = cfg.arrival;
 
-    %% === Nominal TLI Calculations ===
+    %% Nominal TLI
     r0Mag = c.Re + dep.alt0Km;
     vCircular = sqrt(c.muEarth / r0Mag);
     vEscape = sqrt(2 * c.muEarth / r0Mag);
@@ -30,21 +32,25 @@ function results = runLunarTransferSimulation(cfg)
         dep.alt0Km, c.muEarth, dep.facNominal, c.Re, sc.Isp, sc.initialMass, c.g0);
     efficiencyNominal = (fuelNominal / sc.initialMass) * 100;
 
-    %% === Bounded TLI Fuel Optimization ===
-    objective = @(f) fuelUsedForFactor( ...
-        f, dep.alt0Km, c.muEarth, c.Re, sc.Isp, sc.initialMass, c.g0);
-    [facOpt, fuelOpt] = fminbnd(objective, opt.facMin, opt.facMax);
-    [deltaVOpt, ~] = computeTotalDeltaVAndFuel( ...
+    %% TLI fuel optimization
+    [facOpt, facWindow] = optimizeInjection(cfg);
+    flybyOpt = evaluateFlyby(cfg, facOpt);
+    flybyNominal = evaluateFlyby(cfg, dep.facNominal);
+    [deltaVOpt, fuelOpt] = computeTotalDeltaVAndFuel( ...
         dep.alt0Km, c.muEarth, facOpt, c.Re, sc.Isp, sc.initialMass, c.g0);
     efficiencyOpt = (fuelOpt / sc.initialMass) * 100;
     fuelSaved = fuelNominal - fuelOpt;
 
-    facValues = linspace(opt.facMin, opt.curveMaxFac, opt.curvePoints);
+    % The curve covers the free-return window and the nominal factor
+    curveEnds = [min(facWindow(1), dep.facNominal), max(facWindow(2), dep.facNominal)];
+    curveMargin = diff(curveEnds);
+    facValues = linspace( ...
+        curveEnds(1) - curveMargin, curveEnds(2) + curveMargin, opt.curvePoints);
     fuelValues = arrayfun( ...
         @(f) computeFuelUsed(f * vEscape - vCircular, sc.Isp, c.g0, sc.initialMass), ...
         facValues);
 
-    %% === Target Lunar Arrival State ===
+    %% Moon state at the target arrival
     jd0 = julianDay(arr.year, arr.month, arr.day, arr.UT);
     [rm0, vm0] = simpsonsLunarEphemeris(jd0);
     [raMoonArrival, decMoonArrival] = raAndDecFromR(rm0);
@@ -52,19 +58,9 @@ function results = runLunarTransferSimulation(cfg)
     hMoon = cross(rm0, vm0);
     inclinationMoon = acosd(max(-1, min(1, hMoon(3) / norm(hMoon))));
 
-    %% === Initial Spacecraft State at TLI (Nominal Flyby Trajectory) ===
-    [r0, v0, y0, w0Hat] = launchConditionsToRV( ...
-        c.Re, dep.dec0Deg, dep.alt0Km, dep.alpha0Deg, dep.gamma0Deg, speedTLI, rm0);
-    inclinationTLI = acosd(max(-1, min(1, w0Hat(3))));
-
-    %% === Numerical Integration (Earth-Moon 3-Body Dynamics) ===
-    odeOptions = odeset( ...
-        'RelTol', cfg.solver.relTol, ...
-        'AbsTol', cfg.solver.absTol, ...
-        'Stats', 'off');
-    odeFunc = @(t, state) threeBodyRates( ...
-        t, state, jd0, mis.timeToTarget, c.secondsPerDay, c.muMoon, c.muEarth);
-    [t, stateEci] = ode113(odeFunc, [mis.t0, mis.finalTime], y0, odeOptions);
+    %% Spacecraft trajectory, with the nominal factor
+    [t, stateEci, departure] = propagateSpacecraft(cfg, dep.facNominal);
+    inclinationTLI = acosd(max(-1, min(1, departure.w0Hat(3))));
 
     X = stateEci(:, 1);
     Y = stateEci(:, 2);
@@ -74,7 +70,7 @@ function results = runLunarTransferSimulation(cfg)
     vZ = stateEci(:, 6);
     speed = sqrt(vX.^2 + vY.^2 + vZ.^2);
 
-    %% === Trajectory Post-Processing & Moon-Fixed Frame Transformation ===
+    %% Moon states, Moon-fixed trajectory and closest approach
     numSteps = numel(t);
     xMf = zeros(numSteps, 1);
     yMf = zeros(numSteps, 1);
@@ -104,7 +100,7 @@ function results = runLunarTransferSimulation(cfg)
         vYm(i) = vm(2);
         vZm(i) = vm(3);
 
-        % Orthonormal basis for Moon-fixed rotating frame
+        % Orthonormal basis of the Moon-fixed rotating frame
         xAxis = rm;
         zAxis = cross(rm, vm);
         yAxis = cross(zAxis, xAxis);
@@ -130,7 +126,7 @@ function results = runLunarTransferSimulation(cfg)
         end
     end
 
-    %% === Key Mission States (TLI, Perilune, Final) ===
+    %% States at TLI, perilune and end of flight
     rmTLI = [Xm(1); Ym(1); Zm(1)];
     [raTLIMoon, decTLIMoon] = raAndDecFromR(rmTLI);
 
@@ -147,8 +143,11 @@ function results = runLunarTransferSimulation(cfg)
     rEnd = [X(end); Y(end); Z(end)];
     altEnd = norm(rEnd) - c.Re;
     [raEnd, decEnd] = raAndDecFromR(rEnd);
+    vEnd = [vX(end); vY(end); vZ(end)];
+    flightPathAngleEnd = asind(max(-1, min(1, dot(rEnd, vEnd) / (norm(rEnd) * norm(vEnd)))));
+    reachedEntry = t(end) < mis.finalTime;
 
-    %% === Osculating Orbital Plane Inclination (TLI to Perilune) ===
+    %% Osculating plane inclination between TLI and perilune
     inclinationHistory = zeros(imin, 1);
     moonDistanceHistory = zeros(imin, 1);
     for i = 1:imin
@@ -172,7 +171,7 @@ function results = runLunarTransferSimulation(cfg)
         moonDistanceHistory(i) = norm(rVec - rmVec);
     end
 
-    %% === Assemble Results Struct ===
+    %% Results struct
     results.config = cfg;
 
     results.nominal.fac = dep.facNominal;
@@ -182,8 +181,11 @@ function results = runLunarTransferSimulation(cfg)
     results.nominal.deltaV = deltaVNominal;
     results.nominal.fuelUsed = fuelNominal;
     results.nominal.efficiencyPct = efficiencyNominal;
+    results.nominal.flyby = flybyNominal;
 
     results.optimization.facOpt = facOpt;
+    results.optimization.facWindow = facWindow;
+    results.optimization.flyby = flybyOpt;
     results.optimization.deltaVOpt = deltaVOpt;
     results.optimization.minFuelUsed = fuelOpt;
     results.optimization.efficiencyPct = efficiencyOpt;
@@ -199,10 +201,7 @@ function results = runLunarTransferSimulation(cfg)
     results.moonArrival.dec = decMoonArrival;
     results.moonArrival.inclination = inclinationMoon;
 
-    results.departure.r0 = r0;
-    results.departure.v0 = v0;
-    results.departure.y0 = y0;
-    results.departure.w0Hat = w0Hat;
+    results.departure = departure;
     results.departure.inclination = inclinationTLI;
 
     results.moonAtTLI.position = rmTLI;
@@ -229,7 +228,10 @@ function results = runLunarTransferSimulation(cfg)
     results.perilune.targetError = targetError;
 
     results.final.timeDays = t(end) / c.secondsPerDay;
+    results.final.reachedEntry = reachedEntry;
     results.final.earthAltitude = altEnd;
+    results.final.speed = norm(vEnd);
+    results.final.flightPathAngle = flightPathAngleEnd;
     results.final.ra = raEnd;
     results.final.dec = decEnd;
 

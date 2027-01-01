@@ -1,5 +1,5 @@
 function fig = plotInclinationVsMoonDistance(moonDistance, inclination, options)
-%PLOTINCLINATIONVSMOONDISTANCE Plots osculating inclination vs lunar distance.
+%PLOTINCLINATIONVSMOONDISTANCE Plots osculating inclination against distance from the Moon.
 %
 %   fig = plotInclinationVsMoonDistance(moonDistance, inclination)
 %   fig = plotInclinationVsMoonDistance(..., 'Visible', 'off')
@@ -11,13 +11,13 @@ function fig = plotInclinationVsMoonDistance(moonDistance, inclination, options)
     end
 
     fig = figure( ...
-        'Name', 'Osculating Inclination vs Distance from Moon', ...
+        'Name', 'Osculating inclination against distance from the Moon', ...
         'Color', 'w', ...
         'Visible', options.Visible);
 
     hold on;
     plot(moonDistance, inclination, 'b-', 'LineWidth', 2, ...
-        'DisplayName', 'Osculating Inclination');
+        'DisplayName', 'Osculating inclination');
     plot(moonDistance(1), inclination(1), 'go', 'MarkerSize', 10, 'LineWidth', 2, ...
         'DisplayName', 'TLI');
     plot(moonDistance(end), inclination(end), 'ro', 'MarkerSize', 10, 'LineWidth', 2, ...
@@ -26,7 +26,7 @@ function fig = plotInclinationVsMoonDistance(moonDistance, inclination, options)
 
     xlabel('Distance from Moon (km)', 'Interpreter', 'latex');
     ylabel('Inclination (${}^\circ$)', 'Interpreter', 'latex');
-    title('\textbf{Osculating Plane Inclination vs Distance from the Moon}', 'Interpreter', 'latex');
+    title('\textbf{Osculating plane inclination against distance from the Moon}', 'Interpreter', 'latex');
     legend('Location', 'best', 'Interpreter', 'latex');
     grid on;
 end

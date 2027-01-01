@@ -1,11 +1,11 @@
 function cfg = missionConfig()
-%MISSIONCONFIG Returns the centralized configuration for the LION simulation.
+%MISSIONCONFIG Returns the configuration of the LION simulation.
 %
-%   cfg = missionConfig() returns a struct containing physical constants,
+%   cfg = missionConfig() returns a struct with the physical constants,
 %   spacecraft propulsion properties, departure conditions, lunar arrival
-%   epoch, optimization bounds, and ODE solver settings.
+%   epoch, optimization settings and ODE solver settings.
 
-    % Physical and planetary constants (SI/km-s units as noted)
+    % Physical and planetary constants (each comment gives the unit)
     cfg.constants.secondsPerDay = 86400;                     % IAU Julian day (s)
     cfg.constants.g0 = 9.80665;                              % Standard gravity (m/s^2)
     cfg.constants.Re = 6378.137;                             % Earth equatorial radius (km)
@@ -28,18 +28,27 @@ function cfg = missionConfig()
     cfg.departure.dec0Deg = 15;                              % Declination (deg)
     cfg.departure.gamma0Deg = 40;                            % Flight-path angle (deg)
     cfg.departure.alt0Km = 320;                              % Initial altitude above Earth (km)
-    cfg.departure.facNominal = 0.9924;                       % Nominal fraction of escape speed
+    cfg.departure.facNominal = 0.99237071;                   % Nominal fraction of escape speed
 
-    % TLI escape-velocity factor optimization bounds
-    cfg.optimization.facMin = 0.97;
-    cfg.optimization.facMax = 1.01;
-    cfg.optimization.curvePoints = 200;
-    cfg.optimization.curveMaxFac = 1.02;
+    % Search of the cheapest free return, as fractions of escape speed
+    cfg.optimization.facMin = 0.985;                         % Lower end of the search
+    cfg.optimization.facMax = 1.0;                           % Upper end of the search
+    cfg.optimization.gridPoints = 31;                        % Speeds simulated before the refinement
+    cfg.optimization.facTolerance = 1e-9;                    % Precision of the refinement
+
+    % Conditions of a free return
+    cfg.optimization.minPeriluneAltitude = 100;              % Lowest safe altitude above the Moon (km)
+    cfg.optimization.maxPeriluneAltitude = 10000;            % Highest altitude that counts as a flyby (km)
+    cfg.optimization.minReturnPerigeeAltitude = 30;          % Lower limit, for a shallow reentry (km)
+    cfg.optimization.maxReturnPerigeeAltitude = 50;          % Upper limit, to enter the atmosphere (km)
+
+    cfg.optimization.curvePoints = 200;                      % Points of the fuel curve
 
     % Mission timeline (s)
     cfg.mission.t0 = 0;                                      % Departure time (s)
     cfg.mission.timeToTarget = 3 * cfg.constants.secondsPerDay; % Target flight time to perilune (s)
-    cfg.mission.finalTime = (3 + 2.667) * cfg.constants.secondsPerDay; % Total propagation duration (s)
+    cfg.mission.finalTime = (3 + 2.667) * cfg.constants.secondsPerDay; % Longest flight time (s)
+    cfg.mission.entryAltitude = 120;                         % The flight ends here on the way down (km)
 
     % Target lunar arrival epoch (UTC)
     cfg.arrival.year = 2020;

@@ -1,0 +1,37 @@
+name: MATLAB
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Replace older PR runs; every main/manual run keeps its own group.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  matlab:
+    name: MATLAB R2024a tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024a
+      - name: Run the tests
+        uses: matlab-actions/run-command@v3
+        with:
+          command: results = runtests('tests'); disp(table(results)); assertSuccess(results);
+      - name: Run the entry script
+        uses: matlab-actions/run-command@v3
+        with:
+          command: LION

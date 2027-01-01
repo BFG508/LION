@@ -34,13 +34,13 @@ function [r0, v0, y0, w0Hat] = launchConditionsToRV(Re, dec0, alt0, alpha0, gamm
 
     r0Mag = Re + alt0;
 
-    % Assemble ECI initial position as a 3x1 column vector
+    % Initial ECI position
     r0 = r0Mag * [ ...
         cos(decRad) * cos(alphaRad); ...
         cos(decRad) * sin(alphaRad); ...
         sin(decRad)];
 
-    % Compute local radial, plane-normal, and transverse unit vectors
+    % Unit vectors: radial, normal to the plane, and transverse
     urHat = r0 / r0Mag;
     rm0Norm = norm(rm0);
     planeNormal = cross(r0, rm0);
@@ -52,7 +52,7 @@ function [r0, v0, y0, w0Hat] = launchConditionsToRV(Re, dec0, alt0, alpha0, gamm
     w0Hat = planeNormal / planeNormalNorm;
     utHat = cross(w0Hat, urHat);
 
-    % Assemble initial velocity and 6-element state vector
+    % Initial velocity and state vector
     v0 = v0Mag * (sin(gammaRad) * urHat + cos(gammaRad) * utHat);
     y0 = [r0; v0];
 end
